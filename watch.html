@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101323">
+  <title>تماشاگر | WebRTC مستقیم</title>
+  <style>
+    :root{color-scheme:dark;--bg:#101323;--panel:#191e33;--line:#2b3350;--text:#f4f6ff;--muted:#a6aec8;--accent:#8b7cff;--accent2:#6b5cff;--green:#41d6a2;--red:#ff747f}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;padding:28px 16px;display:grid;place-items:center;background:radial-gradient(circle at 50% 0%,#25264a 0,#101323 48%);color:var(--text);font-family:Tahoma,Arial,sans-serif}
+    .app{width:min(100%,620px)}.top{text-align:center;margin-bottom:20px}.tag{display:inline-flex;color:#c8c3ff;border:1px solid #49416e;background:#282443;padding:7px 12px;border-radius:999px;font-size:12px}h1{font-size:26px;margin:14px 0 7px}.sub{margin:0;color:var(--muted);line-height:1.9;font-size:14px}
+    .panel{background:rgba(25,30,51,.95);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 20px 70px #0005;margin-top:16px}.step{margin:0 0 9px;font-size:15px}.muted{color:var(--muted);font-size:13px;line-height:1.9;margin:0 0 12px}
+    textarea{width:100%;min-height:145px;resize:vertical;direction:ltr;text-align:left;background:#101628;color:#f4f6ff;border:1px solid #3c4564;border-radius:12px;padding:12px;font:12px monospace}
+    button{font:inherit}.primary,.secondary{width:100%;border:0;border-radius:13px;padding:14px 17px;cursor:pointer;font-weight:700;transition:.2s}.primary{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 8px 22px #6b5cff40}.secondary{color:#e4e6f5;background:#303650;border:1px solid #414a69;margin-top:11px}.primary:hover{filter:brightness(1.08);transform:translateY(-1px)}button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+    .answer-area{display:none;margin-top:18px}.answer-area.visible{display:block}.answer-area label{display:block;font-size:13px;margin-bottom:8px;color:#d9def1}.video-wrap{margin-top:18px;background:#080a12;border:1px solid var(--line);border-radius:15px;overflow:hidden;min-height:180px;display:grid;place-items:center}.video-wrap video{display:block;width:100%;max-height:430px;background:#080a12}.video-placeholder{padding:28px 10px;text-align:center;color:var(--muted);font-size:13px}
+    .status{margin-top:14px;background:#111628;border:1px solid #2e3853;color:#d5daf0;padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.9}.status.good{color:#aaf3d9;border-color:#286b58}.status.error{color:#ffc0c5;border-color:#713b4a}.foot{color:#818ba9;text-align:center;font-size:11px;line-height:1.9;margin:17px 4px 0}.foot a{color:#c5c0ff;text-decoration:none}
+    @media(max-width:420px){.panel{padding:17px}h1{font-size:23px}}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <span class="tag">● تماشاگر WebRTC</span>
+      <h1>تماشای دوربین</h1>
+      <p class="sub">Offer را از صاحب دوربین دریافت کن، Answer بساز و برای او بفرست.</p>
+    </header>
+
+    <section class="panel">
+      <h2 class="step">۱. دریافت Offer</h2>
+      <p class="muted">متن Offer کپی‌شده از صفحه دوربین را اینجا Paste کن.</p>
+      <textarea id="offerText" spellcheck="false" placeholder="Offer را اینجا Paste کنید..."></textarea>
+      <button class="primary" id="acceptOfferButton" type="button">پذیرش Offer و ساخت Answer</button>
+
+      <div class="answer-area" id="answerArea">
+        <h2 class="step">۲. ارسال Answer</h2>
+        <p class="muted">Answer ساخته شده است. آن را کپی کن و برای صاحب دوربین بفرست.</p>
+        <textarea id="answerText" readonly spellcheck="false"></textarea>
+        <button class="secondary" id="copyAnswerButton" type="button">کپی Answer</button>
+      </div>
+
+      <div class="video-wrap">
+        <div class="video-placeholder" id="videoPlaceholder">پس از برقراری اتصال، تصویر اینجا نمایش داده می‌شود.</div>
+        <video id="remoteVideo" autoplay playsinline controls hidden></video>
+      </div>
+      <div class="status" id="status" role="status" aria-live="polite">وضعیت: منتظر Offer</div>
+      <button class="secondary" id="disconnectButton" type="button" disabled>قطع اتصال</button>
+    </section>
+
+    <p class="foot">این صفحه به دسترسی دوربین نیاز ندارد. <a href="./index.html">رفتن به صفحه دوربین</a></p>
+  </main>
+
+  <script>
+    const $=(id)=>document.getElementById(id);
+    const offerText=$('offerText'),acceptOfferButton=$('acceptOfferButton'),answerArea=$('answerArea');
+    const answerText=$('answerText'),copyAnswerButton=$('copyAnswerButton'),remoteVideo=$('remoteVideo');
+    const videoPlaceholder=$('videoPlaceholder'),statusBox=$('status'),disconnectButton=$('disconnectButton');
+    let peer=null,answerJson='';
+
+    function setStatus(message,kind=''){statusBox.textContent=`وضعیت: ${message}`;statusBox.className=`status ${kind}`.trim();}
+    function waitForIceGathering(pc,timeoutMs=25000){
+      if(pc.iceGatheringState==='complete')return Promise.resolve(true);
+      return new Promise((resolve)=>{let done=false;const finish=(v)=>{if(done)return;done=true;clearTimeout(timer);pc.removeEventListener('icegatheringstatechange',check);resolve(v);};const check=()=>{if(pc.iceGatheringState==='complete')finish(true);};const timer=setTimeout(()=>finish(false),timeoutMs);pc.addEventListener('icegatheringstatechange',check);});
+    }
+    async function acceptOffer(){
+      if(peer){setStatus('ابتدا اتصال قبلی را قطع کنید.','error');return;}
+      try{
+        const raw=offerText.value.trim();if(!raw)throw new Error('ابتدا Offer را وارد کنید.');
+        const offer=JSON.parse(raw);if(offer.type!=='offer'||!offer.sdp)throw new Error('متن واردشده یک Offer معتبر نیست.');
+        acceptOfferButton.disabled=true;setStatus('در حال ساخت اتصال و Answer...');
+        peer=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+        peer.ontrack=async(event)=>{
+          const stream=event.streams&&event.streams[0]?event.streams[0]:new MediaStream([event.track]);
+          remoteVideo.srcObject=stream;remoteVideo.hidden=false;videoPlaceholder.hidden=true;
+          await remoteVideo.play().catch(()=>{});setStatus('تصویر دوربین دریافت شد.','good');
+        };
+        peer.onconnectionstatechange=()=>{
+          if(!peer)return;
+          if(peer.connectionState==='connected')setStatus('اتصال برقرار شد؛ تصویر زنده است.','good');
+          else if(peer.connectionState==='failed')setStatus('اتصال ناموفق بود؛ ممکن است به TURN نیاز باشد.','error');
+          else if(peer.connectionState==='disconnected')setStatus('ارتباط موقتاً قطع شده است.');
+        };
+        await peer.setRemoteDescription(offer);
+        const answer=await peer.createAnswer();
+        await peer.setLocalDescription(answer);
+        const complete=await waitForIceGathering(peer);
+        if(!complete)throw new Error('جمع‌آوری اطلاعات شبکه کامل نشد. دوباره تلاش کنید.');
+        answerJson=JSON.stringify(peer.localDescription);answerText.value=answerJson;answerArea.classList.add('visible');
+        setStatus('Answer آماده است؛ آن را کپی و برای صاحب دوربین ارسال کن.','good');
+        disconnectButton.disabled=false;offerText.disabled=true;
+      }catch(error){console.error(error);setStatus(error.message||'ساخت Answer ناموفق بود.','error');if(peer){peer.close();peer=null;}acceptOfferButton.disabled=false;}
+    }
+    async function copyAnswer(){
+      if(!answerJson)return;
+      try{await navigator.clipboard.writeText(answerJson);copyAnswerButton.textContent='Answer کپی شد ✓';setStatus('Answer کپی شد؛ آن را برای صاحب دوربین بفرست.','good');}
+      catch(error){setStatus('کپی خودکار ممکن نشد؛ صفحه را با HTTPS باز کنید یا متن Answer را دستی کپی کنید.','error');answerText.focus();answerText.select();}
+      setTimeout(()=>{copyAnswerButton.textContent='کپی Answer';},1800);
+    }
+    async function disconnect(){
+      if(peer){peer.ontrack=null;peer.onconnectionstatechange=null;peer.close();}peer=null;answerJson='';
+      remoteVideo.srcObject=null;remoteVideo.hidden=true;videoPlaceholder.hidden=false;answerArea.classList.remove('visible');answerText.value='';
+      offerText.disabled=false;acceptOfferButton.disabled=false;disconnectButton.disabled=true;setStatus('اتصال قطع شد.');
+    }
+    acceptOfferButton.addEventListener('click',acceptOffer);copyAnswerButton.addEventListener('click',copyAnswer);disconnectButton.addEventListener('click',disconnect);
+    window.addEventListener('pagehide',()=>{if(peer)peer.close();});
+  </script>
+</body>
+</html>
