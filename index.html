@@ -80,8 +80,6 @@
 
       <button class="primary" id="mainButton" type="button">پیوستن به روم</button>
 
-      <p class="consent">برای این روم، تصویر زندهٔ دوربینت پس از تأیید اجازهٔ مرورگر با بازیکن مقابل به اشتراک گذاشته می‌شود. هیچ صدایی ارسال نمی‌شود.</p>
-      <div class="live" id="liveIndicator" aria-live="polite"><span class="live-dot"></span><span>اشتراک‌گذاری تصویر فعال است</span></div>
       <div class="status" id="status" role="status" aria-live="polite">آمادهٔ ورود به روم</div>
 
       <div class="fallback-wrap" id="fallbackWrap">
@@ -207,7 +205,7 @@
         peer.onconnectionstatechange = () => {
           if (!peer) return;
           if (peer.connectionState === 'connected') {
-            setStatus('اتصال برقرار شد؛ تصویر برای بازیکن مقابل ارسال می‌شود.', 'good');
+            setStatus('همه چیز عالی است', 'good');
           } else if (peer.connectionState === 'failed') {
             setStatus('اتصال ناموفق بود؛ ممکن است این شبکه به TURN نیاز داشته باشد.', 'error');
           } else if (peer.connectionState === 'disconnected') {
