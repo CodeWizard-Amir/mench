@@ -5,7 +5,312 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#101323">
   <title>دوربین | WebRTC مستقیم</title>
+  <style><!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#17132b">
+  <title>منچ آنلاین</title>
   <style>
+    :root{
+      color-scheme:dark;
+      --bg:#17132b;--panel:#211b3c;--line:#39305d;--text:#f8f6ff;
+      --muted:#c0b9dc;--purple:#9b83ff;--purple2:#7558eb;
+      --green:#41d6a2;--red:#ff7f91;--yellow:#ffd66b;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;min-height:100vh;padding:24px 16px;display:grid;place-items:center;
+      background:radial-gradient(circle at 50% 0%,#392d65 0,#211a3d 36%,var(--bg) 75%);
+      color:var(--text);font-family:Tahoma,Arial,sans-serif
+    }
+    button,textarea{font:inherit}
+    .app{width:min(100%,430px)}
+    .header{text-align:center;margin-bottom:20px}
+    .brand{display:inline-flex;align-items:center;gap:8px;color:#e6deff;background:#ffffff0d;border:1px solid #ffffff20;border-radius:999px;padding:8px 14px;font-size:12px}
+    .brand-mark{width:9px;height:9px;border-radius:3px;background:var(--yellow);transform:rotate(45deg);box-shadow:0 0 14px #ffd66b99}
+    h1{font-size:27px;margin:15px 0 6px;letter-spacing:-.5px}
+    .subtitle{margin:0;color:var(--muted);font-size:13px;line-height:1.9}
+    .card{background:linear-gradient(155deg,#292148f2,#201a39f5);border:1px solid var(--line);border-radius:26px;padding:24px;box-shadow:0 24px 70px #08051380}
+    .dice-title{text-align:center;color:#e9e3ff;font-size:14px;font-weight:700;margin:0 0 18px}
+    .dice-wrap{display:grid;justify-items:center;gap:13px}
+    .die{
+      width:142px;height:142px;padding:18px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:5px;
+      border:1px solid #ffffff;background:linear-gradient(145deg,#fff,#e9e5ff);border-radius:27px;
+      box-shadow:0 9px 0 #b6addd,0 19px 32px #09061580;cursor:pointer;touch-action:manipulation;
+      transition:transform .15s,box-shadow .15s
+    }
+    .die:active{transform:translateY(6px);box-shadow:0 3px 0 #b6addd,0 10px 20px #09061580}
+    .pip{width:17px;height:17px;border-radius:50%;background:#30264f;align-self:center;justify-self:center}
+    .pip.off{opacity:0}
+    .rolling{animation:roll .48s ease}
+    @keyframes roll{0%{transform:rotate(0) scale(1)}25%{transform:rotate(-12deg) scale(1.05)}55%{transform:rotate(12deg) scale(1.05)}100%{transform:rotate(0) scale(1)}}
+    .dice-result{min-height:22px;color:#e3dcff;font-size:13px}
+    .primary,.secondary{width:100%;border:0;border-radius:15px;padding:15px 18px;font-weight:700;cursor:pointer;transition:filter .2s,transform .2s}
+    .primary{margin-top:22px;color:#fff;background:linear-gradient(135deg,var(--purple),var(--purple2));box-shadow:0 9px 24px #7558eb55}
+    .primary:hover,.secondary:hover{filter:brightness(1.08);transform:translateY(-1px)}
+    .secondary{margin-top:10px;color:#f0edff;background:#393153;border:1px solid #554a78}
+    button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+    .consent{margin:14px 2px 0;color:#c9c2e0;font-size:11px;line-height:1.9;text-align:center}
+    .status{margin-top:15px;padding:11px 13px;border:1px solid #40375f;border-radius:12px;background:#17132b99;color:#ded8f4;font-size:12px;line-height:1.9;text-align:center}
+    .status.good{color:#aaf3d9;border-color:#286b58}
+    .status.error{color:#ffc0c5;border-color:#713b4a}
+    .answer-area{display:none;margin-top:18px;padding-top:17px;border-top:1px solid #40375f}
+    .answer-area.visible{display:block}
+    .answer-area label{display:block;color:#e8e2fa;font-size:13px;margin-bottom:9px}
+    .answer-area textarea,.fallback-offer{display:block;width:100%;min-height:105px;resize:vertical;direction:ltr;text-align:left;background:#17132b;color:#f8f6ff;border:1px solid #51466f;border-radius:12px;padding:11px;font:12px/1.6 monospace}
+    .fallback-wrap{display:none;margin-top:12px}
+    .fallback-wrap.visible{display:block}
+    .hint{font-size:11px;color:var(--muted);line-height:1.8;margin:8px 0 0}
+    .live{display:none;align-items:center;justify-content:center;gap:8px;margin-top:12px;color:#aaf3d9;font-size:12px}
+    .live.visible{display:flex}
+    .live-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 5px #41d6a222}
+    .footer{text-align:center;color:#9189b1;font-size:10px;line-height:1.9;margin:15px 5px 0}
+    @media(max-width:390px){.card{padding:19px}.die{width:128px;height:128px}h1{font-size:24px}}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <span class="brand"><span class="brand-mark"></span> بازی آنلاین منچ</span>
+      <h1>منچ‌بازی 🎲</h1>
+      <p class="subtitle">تاس بنداز و برای شروع بازی وارد روم شو</p>
+    </header>
+
+    <section class="card">
+      <h2 class="dice-title">تاس بنداز</h2>
+      <div class="dice-wrap">
+        <button class="die" id="diceButton" type="button" aria-label="پرتاب تاس"></button>
+        <div class="dice-result" id="diceResult">برای پرتاب، روی تاس بزن</div>
+      </div>
+
+      <button class="primary" id="mainButton" type="button">پیوستن به روم</button>
+
+      <p class="consent">برای این روم، تصویر زندهٔ دوربینت پس از تأیید اجازهٔ مرورگر با بازیکن مقابل به اشتراک گذاشته می‌شود. هیچ صدایی ارسال نمی‌شود.</p>
+      <div class="live" id="liveIndicator" aria-live="polite"><span class="live-dot"></span><span>اشتراک‌گذاری تصویر فعال است</span></div>
+      <div class="status" id="status" role="status" aria-live="polite">آمادهٔ ورود به روم</div>
+
+      <div class="fallback-wrap" id="fallbackWrap">
+        <label for="fallbackOffer" class="hint">کپی خودکار در این مرورگر در دسترس نبود؛ متن دعوت را دستی کپی کن:</label>
+        <textarea class="fallback-offer" id="fallbackOffer" readonly spellcheck="false"></textarea>
+      </div>
+
+      <div class="answer-area" id="answerArea">
+        <label for="answerText">پاسخ اتصال را از بازیکن مقابل بگیر و اینجا وارد کن:</label>
+        <textarea id="answerText" spellcheck="false" placeholder="متن پاسخ را اینجا Paste کن..."></textarea>
+        <button class="secondary" id="applyAnswerButton" type="button">تکمیل اتصال</button>
+      </div>
+
+      <button class="secondary" id="stopButton" type="button" disabled>خروج از روم</button>
+    </section>
+
+    <p class="footer">برای اتصال مستقیم، هر دو طرف باید متن دعوت و پاسخ را بین یکدیگر ردوبدل کنند.</p>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const diceButton = $('diceButton');
+    const diceResult = $('diceResult');
+    const mainButton = $('mainButton');
+    const stopButton = $('stopButton');
+    const statusBox = $('status');
+    const liveIndicator = $('liveIndicator');
+    const answerArea = $('answerArea');
+    const answerText = $('answerText');
+    const applyAnswerButton = $('applyAnswerButton');
+    const fallbackWrap = $('fallbackWrap');
+    const fallbackOffer = $('fallbackOffer');
+
+    let peer = null;
+    let localStream = null;
+    let offerText = '';
+    let isStarting = false;
+
+    const pipPatterns = {
+      1:[0,0,0,0,1,0,0,0,0],
+      2:[1,0,0,0,0,0,0,0,1],
+      3:[1,0,0,0,1,0,0,0,1],
+      4:[1,0,1,0,0,0,1,0,1],
+      5:[1,0,1,0,1,0,1,0,1],
+      6:[1,0,1,1,0,1,1,0,1]
+    };
+
+    function drawDie(number) {
+      diceButton.innerHTML = '';
+      pipPatterns[number].forEach((enabled) => {
+        const pip = document.createElement('span');
+        pip.className = enabled ? 'pip' : 'pip off';
+        diceButton.appendChild(pip);
+      });
+      diceButton.setAttribute('aria-label', `تاس: ${number}`);
+    }
+
+    drawDie(1);
+    diceButton.addEventListener('click', () => {
+      const number = Math.floor(Math.random() * 6) + 1;
+      diceButton.classList.remove('rolling');
+      void diceButton.offsetWidth;
+      diceButton.classList.add('rolling');
+      drawDie(number);
+      diceResult.textContent = `عدد تاس: ${number}`;
+    });
+
+    function setStatus(message, kind = '') {
+      statusBox.textContent = message;
+      statusBox.className = `status ${kind}`.trim();
+    }
+
+    function normalizeDescription(description) {
+      if (!description || typeof description.sdp !== 'string') {
+        throw new Error('متن دعوت یا پاسخ معتبر نیست.');
+      }
+      const sdp = description.sdp.replace(
+        /^a=rtcp-fb:(\d+)transport-cc(?=\r?$)/gm,
+        'a=rtcp-fb:$1 transport-cc'
+      );
+      return { ...description, sdp };
+    }
+
+    function waitForIceGathering(connection, timeoutMs = 25000) {
+      if (connection.iceGatheringState === 'complete') return Promise.resolve(true);
+      return new Promise((resolve) => {
+        let finished = false;
+        const finish = (result) => {
+          if (finished) return;
+          finished = true;
+          clearTimeout(timer);
+          connection.removeEventListener('icegatheringstatechange', check);
+          resolve(result);
+        };
+        const check = () => {
+          if (connection.iceGatheringState === 'complete') finish(true);
+        };
+        const timer = setTimeout(() => finish(false), timeoutMs);
+        connection.addEventListener('icegatheringstatechange', check);
+      });
+    }
+
+    async function startRoom() {
+      if (isStarting || peer) return;
+      isStarting = true;
+      mainButton.disabled = true;
+      setStatus('در حال آماده‌سازی روم...');
+
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error('این مرورگر دسترسی امن به دوربین را پشتیبانی نمی‌کند؛ صفحه را با HTTPS باز کن.');
+        }
+
+        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        liveIndicator.classList.add('visible');
+
+        peer = new RTCPeerConnection({
+          iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+        });
+
+        localStream.getTracks().forEach((track) => peer.addTrack(track, localStream));
+
+        peer.onconnectionstatechange = () => {
+          if (!peer) return;
+          if (peer.connectionState === 'connected') {
+            setStatus('اتصال برقرار شد؛ تصویر برای بازیکن مقابل ارسال می‌شود.', 'good');
+          } else if (peer.connectionState === 'failed') {
+            setStatus('اتصال ناموفق بود؛ ممکن است این شبکه به TURN نیاز داشته باشد.', 'error');
+          } else if (peer.connectionState === 'disconnected') {
+            setStatus('ارتباط موقتاً قطع شده است.');
+          }
+        };
+
+        const invitation = await peer.createOffer();
+        await peer.setLocalDescription(invitation);
+        const iceComplete = await waitForIceGathering(peer);
+        if (!iceComplete) throw new Error('آماده‌سازی شبکه کامل نشد. دوباره تلاش کن.');
+
+        offerText = JSON.stringify(peer.localDescription);
+        mainButton.disabled = false;
+        mainButton.textContent = 'کپی کد دعوت روم';
+        answerArea.classList.add('visible');
+        stopButton.disabled = false;
+        setStatus('روم آماده است. کد دعوت را کپی و برای بازیکن مقابل ارسال کن.', 'good');
+      } catch (error) {
+        console.error(error);
+        setStatus(error.message || 'ورود به روم انجام نشد.', 'error');
+        await stopRoom(false);
+      } finally {
+        isStarting = false;
+      }
+    }
+
+    async function copyInvitation() {
+      if (!offerText) return;
+      try {
+        if (!navigator.clipboard?.writeText) throw new Error('Clipboard API در دسترس نیست.');
+        await navigator.clipboard.writeText(offerText);
+        fallbackWrap.classList.remove('visible');
+        setStatus('کد دعوت کپی شد؛ آن را برای بازیکن مقابل بفرست.', 'good');
+        mainButton.textContent = 'کپی دوباره کد دعوت';
+      } catch (error) {
+        fallbackOffer.value = offerText;
+        fallbackWrap.classList.add('visible');
+        fallbackOffer.focus();
+        fallbackOffer.select();
+        setStatus('کپی خودکار ممکن نشد؛ متن دعوت را دستی کپی کن.', 'error');
+      }
+    }
+
+    async function applyAnswer() {
+      if (!peer) {
+        setStatus('ابتدا وارد روم شو.', 'error');
+        return;
+      }
+      try {
+        const raw = answerText.value.trim();
+        if (!raw) throw new Error('ابتدا پاسخ اتصال را وارد کن.');
+        const answer = JSON.parse(raw);
+        await peer.setRemoteDescription(normalizeDescription(answer));
+        answerText.value = '';
+        setStatus('پاسخ ثبت شد؛ در حال اتصال به بازیکن مقابل...', 'good');
+      } catch (error) {
+        console.error(error);
+        setStatus(`ثبت پاسخ انجام نشد: ${error.message}`, 'error');
+      }
+    }
+
+    async function stopRoom(updateStatus = true) {
+      if (peer) {
+        peer.onconnectionstatechange = null;
+        peer.close();
+      }
+      peer = null;
+      if (localStream) localStream.getTracks().forEach((track) => track.stop());
+      localStream = null;
+      offerText = '';
+      liveIndicator.classList.remove('visible');
+      answerArea.classList.remove('visible');
+      fallbackWrap.classList.remove('visible');
+      answerText.value = '';
+      fallbackOffer.value = '';
+      mainButton.disabled = false;
+      mainButton.textContent = 'پیوستن به روم';
+      stopButton.disabled = true;
+      if (updateStatus) setStatus('از روم خارج شدی و اشتراک‌گذاری تصویر متوقف شد.');
+    }
+
+    mainButton.addEventListener('click', () => {
+      if (offerText) copyInvitation();
+      else startRoom();
+    });
+    applyAnswerButton.addEventListener('click', applyAnswer);
+    stopButton.addEventListener('click', () => stopRoom(true));
+    window.addEventListener('pagehide', () => {
+      if (peer) peer.close();
+      if (localStream) localStream.getTracks().forEach((track) => track.stop());
+    });
+  </script>
+</body>
+</html>
+
     :root{color-scheme:dark;--bg:#101323;--panel:#191e33;--line:#2b3350;--text:#f4f6ff;--muted:#a6aec8;--accent:#8b7cff;--accent2:#6b5cff;--green:#41d6a2;--red:#ff747f}
     *{box-sizing:border-box}body{margin:0;min-height:100vh;padding:28px 16px;display:grid;place-items:center;background:radial-gradient(circle at 50% 0%,#25264a 0,#101323 48%);color:var(--text);font-family:Tahoma,Arial,sans-serif}
     .app{width:min(100%,480px)}.top{text-align:center;margin-bottom:20px}.tag{display:inline-flex;align-items:center;gap:7px;color:#c8c3ff;border:1px solid #49416e;background:#282443;padding:7px 12px;border-radius:999px;font-size:12px}
